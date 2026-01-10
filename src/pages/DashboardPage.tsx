@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DollarSign, TrendingUp, TrendingDown, ShoppingCart, Users, Package } from 'lucide-react';
 import { CreateClientDialog } from '@/components/CreateClientDialog';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
+import { OrdersList } from '@/components/OrdersList';
 
 // Balance Section Component
 function BalanceSection() {
@@ -65,6 +67,13 @@ function BalanceSection() {
 
 // Pedidos Section Component
 function PedidosSection() {
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const handleOrderCreated = () => {
+    // Trigger refresh by changing key
+    setRefreshKey((prev) => prev + 1);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -72,7 +81,7 @@ function PedidosSection() {
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Pedidos</h2>
           <p className="text-sm text-muted-foreground">Gestiona tus pedidos</p>
         </div>
-        <CreateOrderDialog />
+        <CreateOrderDialog onOrderCreated={handleOrderCreated} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -110,17 +119,11 @@ function PedidosSection() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Lista de Pedidos</CardTitle>
-          <CardDescription>Próximamente: tabla interactiva de pedidos</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Aquí podrás ver, crear y gestionar todos tus pedidos.
-          </p>
-        </CardContent>
-      </Card>
+      {/* Orders List */}
+      <div>
+        <h3 className="text-lg font-semibold mb-4">Todos los Pedidos</h3>
+        <OrdersList key={refreshKey} />
+      </div>
     </div>
   );
 }

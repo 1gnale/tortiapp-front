@@ -32,10 +32,11 @@ const orderItemSchema = z.object({
 });
 
 const orderSchema = z.object({
-  clientId: z.string().uuid('Selecciona un cliente'),
+  clientId: z.uuid('Selecciona un cliente'),
   deliveryAddress: z.string().min(1, 'Dirección requerida').max(500),
   deliveryDate: z.string().min(1, 'Fecha requerida'),
   deliveryTime: z.string().min(1, 'Hora requerida'),
+  deliveryPrice: z.number().nonnegative('El precio no puede ser negativo'),
   items: z.array(orderItemSchema).min(1, 'Agrega al menos un producto'),
 });
 
@@ -155,6 +156,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     resolver: zodResolver(orderSchema),
     defaultValues: {
       items: [{ description: '', quantity: 1, unitPrice: 0 }],
+      deliveryPrice: 1500,
     },
   });
 
@@ -164,11 +166,15 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   });
 
   const items = watch('items');
-  const total = items?.reduce((sum, item) => {
+  const deliveryPrice = watch('deliveryPrice') || 0;
+  
+  const itemsTotal = items?.reduce((sum, item) => {
     const quantity = Number(item.quantity) || 0;
     const unitPrice = Number(item.unitPrice) || 0;
     return sum + quantity * unitPrice;
   }, 0) || 0;
+  
+  const total = itemsTotal + deliveryPrice;
 
   // Fetch clients when dialog opens
   useEffect(() => {
@@ -301,6 +307,22 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
               </div>
             </div>
 
+            {/* Delivery Price */}
+            <div className="grid gap-2">
+              <Label htmlFor="deliveryPrice">Precio de Envío</Label>
+              <Input
+                id="deliveryPrice"
+                type="number"
+                step="0.01"
+                placeholder="1500.00"
+                {...register('deliveryPrice', { valueAsNumber: true })}
+                disabled={isLoading}
+              />
+              {errors.deliveryPrice && (
+                <p className="text-sm text-red-600">{errors.deliveryPrice.message}</p>
+              )}
+            </div>
+
             {/* Order Items */}
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
@@ -367,9 +389,18 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
             </div>
 
             {/* Total */}
-            <div className="flex justify-end">
-              <div className="text-lg font-bold">
-                Total: ${total.toFixed(2)}
+            <div className="border-t pt-4 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Subtotal productos:</span>
+                <span className="font-medium">${itemsTotal.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Envío:</span>
+                <span className="font-medium">${deliveryPrice.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-lg font-bold border-t pt-2">
+                <span>Total:</span>
+                <span className="text-green-600">${total.toFixed(2)}</span>
               </div>
             </div>
           </div>
