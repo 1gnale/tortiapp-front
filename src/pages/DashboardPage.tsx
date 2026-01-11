@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DollarSign, TrendingUp, TrendingDown, ShoppingCart, Users, Package, Filter } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Filter } from 'lucide-react';
 import { CreateClientDialog } from '@/components/CreateClientDialog';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 import { CreateExpenseCategoryDialog } from '@/components/CreateExpenseCategoryDialog';

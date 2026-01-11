@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, Home, DollarSign, ShoppingCart, Users, LogOut, Receipt } from 'lucide-react';
+import { Menu, DollarSign, ShoppingCart, Users, LogOut, Receipt } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
