@@ -15,7 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from 'sonner';
-import { Loader2, Search, Package, Eye, X, Trash2 } from 'lucide-react';
+import { Loader2, Search, Package, Eye, Trash2, Calendar, Filter } from 'lucide-react';
 import { OrderDetailsDialog } from './OrderDetailsDialog';
 import { OrderStats } from './OrderStats';
 
@@ -65,10 +65,6 @@ export function OrdersList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  
-  // Filter states
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -146,34 +142,16 @@ export function OrdersList() {
       currency: 'ARS'
     }).format(amount);
   };
-  
+
   const calculateTotal = (order: Order) => {
     return order.totalAmount + order.deliveryPrice;
   };
 
-  const handleViewDetails = (orderId: string) => {
-    setSelectedOrderId(orderId);
-  };
-
-  const handleCloseDialog = () => {
-    setSelectedOrderId(null);
-  };
-
-  const handleStatusUpdated = () => {
-    // Refresh orders list when status is updated
-    fetchOrders();
-  };
-
-  // Filter and search logic
-  const filteredOrders = orders.filter((order) => {
-    // Status filter
+  // Filter orders based on search and status
+  const filteredOrders = orders.filter(order => {
+    const matchesSearch = order.clientName.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === 'ALL' || order.status === statusFilter;
-    
-    // Search filter (by client name)
-    const matchesSearch = searchQuery === '' || 
-      order.clientName.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    return matchesStatus && matchesSearch;
+    return matchesSearch && matchesStatus;
   });
 
   if (loading) {
@@ -190,24 +168,6 @@ export function OrdersList() {
       <Card>
         <CardContent className="py-8">
           <p className="text-center text-red-600">{error}</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (orders.length === 0) {
-    return (
-      <Card>
-        <CardContent className="py-12">
-          <div className="text-center">
-            <Package className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              No hay pedidos
-            </h3>
-            <p className="text-gray-600">
-              Comienza creando tu primer pedido
-            </p>
-          </div>
         </CardContent>
       </Card>
     );
@@ -233,7 +193,7 @@ export function OrdersList() {
             />
           </div>
 
-          {/* Status Filters */}
+          {/* Status Filter Buttons */}
           <div className="flex items-center gap-2 flex-wrap">
             <Filter className="h-4 w-4 text-gray-500" />
             <span className="text-sm text-gray-600">Estado:</span>
@@ -243,20 +203,15 @@ export function OrdersList() {
                 variant={statusFilter === filter.value ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setStatusFilter(filter.value)}
-                className={statusFilter === filter.value ? '' : filter.color}
+                className={statusFilter === filter.value ? filter.color : ''}
               >
                 {filter.label}
               </Button>
             ))}
           </div>
-
-          {/* Results count */}
-          <div className="text-sm text-gray-600">
-            Mostrando {filteredOrders.length} de {orders.length} pedidos
-          </div>
         </div>
 
-        {/* Orders Grid */}
+        {/* Orders List */}
         {filteredOrders.length === 0 ? (
           <Card>
             <CardContent className="py-12">
@@ -300,9 +255,9 @@ export function OrdersList() {
                       {formatCurrency(calculateTotal(order))}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Productos:</span>
-                    <span className="font-medium">{order.itemCount}</span>
+                  <div className="flex items-center justify-between text-xs text-gray-500">
+                    <span>{order.itemCount} items</span>
+                    <span>Envío: {formatCurrency(order.deliveryPrice)}</span>
                   </div>
                   <div className="flex items-center text-xs text-gray-500 pt-2 border-t">
                     <Calendar className="h-3 w-3 mr-1" />
@@ -334,12 +289,14 @@ export function OrdersList() {
       </div>
 
       {/* Order Details Dialog */}
-      <OrderDetailsDialog
-        orderId={selectedOrderId || ''}
-        open={selectedOrderId !== null}
-        onOpenChange={(open: boolean) => !open && setSelectedOrderId(null)}
-        onOrderUpdated={fetchOrders}
-      />
+      {selectedOrderId && (
+        <OrderDetailsDialog
+          orderId={selectedOrderId}
+          isOpen={!!selectedOrderId}
+          onClose={() => setSelectedOrderId(null)}
+          onStatusUpdated={fetchOrders}
+        />
+      )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -350,7 +307,7 @@ export function OrdersList() {
               Esta acción no se puede deshacer. Se eliminará permanentemente el pedido de:
               <strong className="block mt-2">{orderToDelete?.clientName}</strong>
               <span className="block mt-1 text-gray-600">
-                Total: {formatCurrency(calculateTotal(orderToDelete || { totalAmount: 0, deliveryPrice: 0 }))}
+                Total: {orderToDelete && formatCurrency(calculateTotal(orderToDelete))}
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
