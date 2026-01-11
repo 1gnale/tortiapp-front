@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
+import { useAuthStore } from '@/store/authStore';
 import {
   Dialog,
   DialogContent,
@@ -47,6 +48,7 @@ export function CreateExpenseDialog({ onExpenseCreated }: CreateExpenseDialogPro
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
+  const admin = useAuthStore((state) => state.admin);
 
   const { register, handleSubmit, formState: { errors }, reset, setValue, watch } = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
@@ -80,14 +82,23 @@ export function CreateExpenseDialog({ onExpenseCreated }: CreateExpenseDialogPro
   const onSubmit = async (data: ExpenseFormData) => {
     setIsSubmitting(true);
     try {
-      // Get adminId from localStorage (set during login)
-      const adminId = localStorage.getItem('adminId') || '';
+      if (!admin?.id) {
+        toast.error('No se pudo obtener el ID del administrador');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const payload = {
+        categoryId: data.categoryId,
+        adminId: admin.id,
+        amount: parseFloat(data.amount.toString()),
+        date: data.date,
+        description: data.description
+      };
+
+      console.log('Sending expense payload:', payload);
       
-      const response = await api.post('/expenses', {
-        ...data,
-        adminId,
-        amount: parseFloat(data.amount.toString())
-      });
+      const response = await api.post('/expenses', payload);
       
       if (response.data.success) {
         toast.success('Gasto registrado exitosamente');
@@ -98,6 +109,7 @@ export function CreateExpenseDialog({ onExpenseCreated }: CreateExpenseDialogPro
         toast.error(response.data.error || 'Error al registrar gasto');
       }
     } catch (error: any) {
+      console.error('Error al registrar gasto:', error);
       toast.error(error.response?.data?.error || 'Error al registrar gasto');
     } finally {
       setIsSubmitting(false);

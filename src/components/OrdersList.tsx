@@ -4,8 +4,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from 'sonner';
-import { Loader2, Package, Calendar, Eye, Search, Filter } from 'lucide-react';
+import { Loader2, Search, Package, Eye, X, Trash2 } from 'lucide-react';
 import { OrderDetailsDialog } from './OrderDetailsDialog';
 import { OrderStats } from './OrderStats';
 
@@ -55,10 +65,15 @@ export function OrdersList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   
   // Filter states
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     fetchOrders();
@@ -83,6 +98,34 @@ export function OrdersList() {
       console.error('Error fetching orders:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteClick = (order: Order) => {
+    setOrderToDelete(order);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!orderToDelete) return;
+
+    setIsDeleting(true);
+    try {
+      const response = await api.delete(`/orders/${orderToDelete.id}`);
+      
+      if (response.data.success) {
+        toast.success('Pedido eliminado exitosamente');
+        setOrders(orders.filter(order => order.id !== orderToDelete.id));
+        setDeleteDialogOpen(false);
+        setOrderToDelete(null);
+      } else {
+        toast.error('Error al eliminar pedido');
+      }
+    } catch (error) {
+      console.error('Error deleting order:', error);
+      toast.error('Error al eliminar pedido');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -265,33 +308,64 @@ export function OrdersList() {
                     <Calendar className="h-3 w-3 mr-1" />
                     {formatDate(order.createdAt)}
                   </div>
-                  
-                  {/* Action Button */}
+                </CardContent>
+                <div className="px-6 pb-4 pt-2 flex gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full mt-2"
-                    onClick={() => handleViewDetails(order.id)}
+                    className="flex-1"
+                    onClick={() => setSelectedOrderId(order.id)}
                   >
                     <Eye className="h-4 w-4 mr-2" />
                     Ver Detalles
                   </Button>
-                </CardContent>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleDeleteClick(order)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </Card>
             ))}
           </div>
         )}
       </div>
 
-      {/* Details Dialog */}
-      {selectedOrderId && (
-        <OrderDetailsDialog
-          orderId={selectedOrderId}
-          isOpen={!!selectedOrderId}
-          onClose={handleCloseDialog}
-          onStatusUpdated={handleStatusUpdated}
-        />
-      )}
+      {/* Order Details Dialog */}
+      <OrderDetailsDialog
+        orderId={selectedOrderId || ''}
+        open={selectedOrderId !== null}
+        onOpenChange={(open: boolean) => !open && setSelectedOrderId(null)}
+        onOrderUpdated={fetchOrders}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro de eliminar este pedido?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. Se eliminará permanentemente el pedido de:
+              <strong className="block mt-2">{orderToDelete?.clientName}</strong>
+              <span className="block mt-1 text-gray-600">
+                Total: {formatCurrency(calculateTotal(orderToDelete || { totalAmount: 0, deliveryPrice: 0 }))}
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isDeleting ? 'Eliminando...' : 'Eliminar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

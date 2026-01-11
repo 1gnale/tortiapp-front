@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, TrendingUp, TrendingDown, ShoppingCart, Users, Package } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { DollarSign, TrendingUp, TrendingDown, ShoppingCart, Users, Package, Filter } from 'lucide-react';
 import { CreateClientDialog } from '@/components/CreateClientDialog';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 import { CreateExpenseCategoryDialog } from '@/components/CreateExpenseCategoryDialog';
@@ -9,9 +10,98 @@ import { CreateExpenseDialog } from '@/components/CreateExpenseDialog';
 import { OrdersList } from '@/components/OrdersList';
 import { ClientsList } from '@/components/ClientsList';
 import { ExpensesList } from '@/components/ExpensesList';
+import { api } from '@/lib/api';
+import { toast } from 'sonner';
+
+type Period = 'week' | 'month' | 'semester' | 'year';
+
+const PERIOD_LABELS: Record<Period, string> = {
+  week: 'Semanal',
+  month: 'Mensual',
+  semester: 'Semestral',
+  year: 'Anual'
+};
 
 // Balance Section Component
 function BalanceSection() {
+  const [selectedPeriod, setSelectedPeriod] = useState<Period>('month');
+  const [loading, setLoading] = useState(true);
+  const [income, setIncome] = useState(0);
+  const [expenses, setExpenses] = useState(0);
+  const [balance, setBalance] = useState(0);
+
+  useEffect(() => {
+    fetchBalanceData();
+  }, [selectedPeriod]);
+
+  const getDateRange = (period: Period): Date => {
+    const now = new Date();
+    switch (period) {
+      case 'week':
+        return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      case 'month':
+        return new Date(now.getFullYear(), now.getMonth(), 1);
+      case 'semester':
+        return new Date(now.getFullYear(), now.getMonth() - 6, 1);
+      case 'year':
+        return new Date(now.getFullYear(), 0, 1);
+    }
+  };
+
+  const fetchBalanceData = async () => {
+    setLoading(true);
+    try {
+      const startDate = getDateRange(selectedPeriod);
+
+      // Fetch orders and expenses in parallel
+      const [ordersResponse, expensesResponse] = await Promise.all([
+        api.get('/orders'),
+        api.get('/expenses')
+      ]);
+
+      if (ordersResponse.data.success && expensesResponse.data.success) {
+        const orders = ordersResponse.data.data;
+        const expensesData = expensesResponse.data.data;
+
+        // Calculate income from delivered orders
+        const deliveredOrders = orders.filter((order: any) => {
+          const orderDate = new Date(order.createdAt);
+          return order.status === 'DELIVERED' && orderDate >= startDate;
+        });
+
+        const totalIncome = deliveredOrders.reduce((sum: number, order: any) => {
+          return sum + order.totalAmount + order.deliveryPrice;
+        }, 0);
+
+        // Calculate expenses in period
+        const periodExpenses = expensesData.filter((expense: any) => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate >= startDate;
+        });
+
+        const totalExpenses = periodExpenses.reduce((sum: number, expense: any) => {
+          return sum + expense.amount;
+        }, 0);
+
+        setIncome(totalIncome);
+        setExpenses(totalExpenses);
+        setBalance(totalIncome - totalExpenses);
+      }
+    } catch (error) {
+      console.error('Error fetching balance data:', error);
+      toast.error('Error al cargar datos del balance');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS'
+    }).format(amount);
+  };
+
   return (
     <div className="space-y-4">
       <div>
@@ -19,37 +109,60 @@ function BalanceSection() {
         <p className="text-sm text-muted-foreground">Vista general de tus finanzas</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Period Filter */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Filter className="h-4 w-4 text-gray-500" />
+        <span className="text-sm text-gray-600">Período:</span>
+        {(Object.keys(PERIOD_LABELS) as Period[]).map((period) => (
+          <Button
+            key={period}
+            variant={selectedPeriod === period ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setSelectedPeriod(period)}
+          >
+            {PERIOD_LABELS[period]}
+          </Button>
+        ))}
+      </div>
+
+      {/* Balance Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Ingresos Totales</CardTitle>
+            <CardTitle className="text-sm font-medium">Ingresos</CardTitle>
             <TrendingUp className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">$0.00</div>
-            <p className="text-xs text-muted-foreground">Este mes</p>
+            <div className="text-2xl font-bold text-green-600">
+              {loading ? '...' : formatCurrency(income)}
+            </div>
+            <p className="text-xs text-muted-foreground">Pedidos entregados</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Gastos Totales</CardTitle>
+            <CardTitle className="text-sm font-medium">Gastos</CardTitle>
             <TrendingDown className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">$0.00</div>
-            <p className="text-xs text-muted-foreground">Este mes</p>
+            <div className="text-2xl font-bold text-red-600">
+              {loading ? '...' : formatCurrency(expenses)}
+            </div>
+            <p className="text-xs text-muted-foreground">Total de gastos</p>
           </CardContent>
         </Card>
 
-        <Card className="sm:col-span-2 lg:col-span-1">
+        <Card className="sm:col-span-3 lg:col-span-1">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Balance Neto</CardTitle>
             <DollarSign className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">$0.00</div>
-            <p className="text-xs text-muted-foreground">Este mes</p>
+            <div className={`text-2xl font-bold ${balance >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
+              {loading ? '...' : formatCurrency(balance)}
+            </div>
+            <p className="text-xs text-muted-foreground">{PERIOD_LABELS[selectedPeriod]}</p>
           </CardContent>
         </Card>
       </div>
@@ -57,12 +170,25 @@ function BalanceSection() {
       <Card>
         <CardHeader>
           <CardTitle>Resumen Financiero</CardTitle>
-          <CardDescription>Próximamente: gráficos y análisis detallado</CardDescription>
+          <CardDescription>Balance detallado del período seleccionado</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Esta sección mostrará gráficos de ingresos, gastos y tendencias.
-          </p>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Ingresos totales:</span>
+              <span className="font-medium text-green-600">{formatCurrency(income)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Gastos totales:</span>
+              <span className="font-medium text-red-600">{formatCurrency(expenses)}</span>
+            </div>
+            <div className="border-t pt-2 flex justify-between font-bold">
+              <span>Balance neto:</span>
+              <span className={balance >= 0 ? 'text-blue-600' : 'text-red-600'}>
+                {formatCurrency(balance)}
+              </span>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
