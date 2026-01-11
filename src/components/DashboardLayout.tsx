@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, Home, DollarSign, ShoppingCart, Users, LogOut } from 'lucide-react';
+import { Menu, Home, DollarSign, ShoppingCart, Users, LogOut, Receipt } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ const menuItems = [
   { id: 'balance', label: 'Balance', icon: DollarSign },
   { id: 'pedidos', label: 'Pedidos', icon: ShoppingCart },
   { id: 'clientes', label: 'Clientes', icon: Users },
+  { id: 'gastos', label: 'Gastos', icon: Receipt },
 ];
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {

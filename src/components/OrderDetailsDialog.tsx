@@ -14,10 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Calendar, MapPin, Clock, Package, DollarSign } from 'lucide-react';
+import { Calendar, MapPin, Clock, Package} from 'lucide-react';
 
 interface OrderDetailsDialogProps {
   orderId: string;
@@ -138,6 +137,7 @@ export function OrderDetailsDialog({ orderId, isOpen, onClose, onStatusUpdated }
 
   const itemsTotal = order?.totalAmount || 0;
   const deliveryPrice = order?.deliveryPrice || 0;
+  console.log(order?.deliveryPrice)
   const grandTotal = itemsTotal + deliveryPrice;
 
   return (

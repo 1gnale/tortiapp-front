@@ -4,7 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { DollarSign, TrendingUp, TrendingDown, ShoppingCart, Users, Package } from 'lucide-react';
 import { CreateClientDialog } from '@/components/CreateClientDialog';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
+import { CreateExpenseCategoryDialog } from '@/components/CreateExpenseCategoryDialog';
+import { CreateExpenseDialog } from '@/components/CreateExpenseDialog';
 import { OrdersList } from '@/components/OrdersList';
+import { ClientsList } from '@/components/ClientsList';
+import { ExpensesList } from '@/components/ExpensesList';
 
 // Balance Section Component
 function BalanceSection() {
@@ -84,41 +88,6 @@ function PedidosSection() {
         <CreateOrderDialog onOrderCreated={handleOrderCreated} />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Por Hacer</CardTitle>
-            <Package className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Pendientes</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completados</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Hoy</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Entregados</CardTitle>
-            <TrendingUp className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Hoy</p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Orders List */}
       <div>
         <h3 className="text-lg font-semibold mb-4">Todos los Pedidos</h3>
@@ -140,41 +109,41 @@ function ClientesSection() {
         <CreateClientDialog />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Clientes Activos</CardTitle>
-            <Users className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Total registrados</p>
-          </CardContent>
-        </Card>
+      {/* Clients List */}
+      <div>
+        <h3 className="text-lg font-semibold mb-4">Todos los Clientes</h3>
+        <ClientsList />
+      </div>
+    </div>
+  );
+}
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Nuevos Este Mes</CardTitle>
-            <TrendingUp className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground">Últimos 30 días</p>
-          </CardContent>
-        </Card>
+// Gastos Section Component
+function GastosSection() {
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const handleRefresh = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Gastos</h2>
+          <p className="text-sm text-muted-foreground">Controla y gestiona tus gastos</p>
+        </div>
+        <div className="flex gap-2">
+          <CreateExpenseCategoryDialog onCategoryCreated={handleRefresh} />
+          <CreateExpenseDialog onExpenseCreated={handleRefresh} />
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Directorio de Clientes</CardTitle>
-          <CardDescription>Próximamente: búsqueda y gestión de clientes</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Aquí podrás buscar, agregar y editar información de tus clientes.
-          </p>
-        </CardContent>
-      </Card>
+      {/* Expenses List */}
+      <div>
+        <h3 className="text-lg font-semibold mb-4">Historial de Gastos</h3>
+        <ExpensesList key={refreshKey} />
+      </div>
     </div>
   );
 }
@@ -182,18 +151,24 @@ function ClientesSection() {
 export function DashboardPage() {
   return (
     <DashboardLayout>
-      {({ activeSection }: { activeSection: string }) => {
-        switch (activeSection) {
-          case 'balance':
-            return <BalanceSection />;
-          case 'pedidos':
-            return <PedidosSection />;
-          case 'clientes':
-            return <ClientesSection />;
-          default:
-            return <BalanceSection />;
-        }
-      }}
+      {({ activeSection }: { activeSection: string }) => (
+        <div className="flex-1">
+          {(() => {
+            switch (activeSection) {
+              case 'balance':
+                return <BalanceSection />;
+              case 'pedidos':
+                return <PedidosSection />;
+              case 'clientes':
+                return <ClientesSection />;
+              case 'gastos':
+                return <GastosSection />;
+              default:
+                return <BalanceSection />;
+            }
+          })()}
+        </div>
+      )}
     </DashboardLayout>
   );
 }

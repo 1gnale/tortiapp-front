@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Loader2, Package, Calendar, Eye, Search, Filter } from 'lucide-react';
 import { OrderDetailsDialog } from './OrderDetailsDialog';
+import { OrderStats } from './OrderStats';
 
 interface Order {
   id: string;
@@ -17,6 +18,12 @@ interface Order {
   deliveryPrice: number;
   createdAt: string;
   itemCount: number;
+}
+
+interface OrderStatsData {
+  completedLast24h: number;
+  deliveredLast24h: number;
+  pendingOrders: number;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -44,6 +51,7 @@ const FILTER_BUTTONS: Array<{ value: string; label: string; color?: string }> = 
 
 export function OrdersList() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [stats, setStats] = useState<OrderStatsData>({ completedLast24h: 0, deliveredLast24h: 0, pendingOrders: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -64,6 +72,7 @@ export function OrdersList() {
       
       if (response.data.success) {
         setOrders(response.data.data);
+        setStats(response.data.stats || { completedLast24h: 0, deliveredLast24h: 0, pendingOrders: 0 });
       } else {
         setError('Error al cargar pedidos');
         toast.error('Error al cargar pedidos');
@@ -164,6 +173,9 @@ export function OrdersList() {
   return (
     <>
       <div className="space-y-4">
+        {/* Statistics Cards */}
+        <OrderStats stats={stats} />
+
         {/* Search and Filters */}
         <div className="space-y-4">
           {/* Search Bar */}
